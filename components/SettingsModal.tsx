@@ -37,7 +37,7 @@ export default function SettingsModal({ endpoint, onClose, onSave, onDelete }: P
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
       <div className="w-full max-w-lg rounded-xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-lg font-semibold text-white">Webhook settings</h2>
+        <h2 className="text-lg font-semibold text-zinc-50">Webhook settings</h2>
         <div className="mt-4 space-y-4">
           <label className="block">
             <span className="label">Name</span>
@@ -58,10 +58,10 @@ export default function SettingsModal({ endpoint, onClose, onSave, onDelete }: P
             <span className="label">Body</span>
             <textarea className="input h-24 font-mono text-xs" value={body} onChange={(e) => setBody(e.target.value)} />
           </label>
-          {err && <p className="text-sm text-rose-400">{err}</p>}
+          {err && <p className="text-sm text-rose-600 dark:text-rose-400">{err}</p>}
         </div>
         <div className="mt-6 flex items-center justify-between">
-          <button onClick={remove} disabled={busy} className="text-sm text-rose-400 hover:text-rose-300">Delete webhook</button>
+          <button onClick={remove} disabled={busy} className="text-sm text-rose-600 dark:text-rose-400 hover:text-rose-500">Delete webhook</button>
           <div className="flex gap-2">
             <button onClick={onClose} className="btn-ghost">Cancel</button>
             <button onClick={save} disabled={busy} className="btn-primary">Save</button>

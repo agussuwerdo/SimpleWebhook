@@ -6,6 +6,7 @@ import { authClient } from '../lib/auth-client';
 import { api, copyText, formatBytes, methodClass, timeAgo } from '../lib/client';
 import type { Endpoint, RequestDetail, RequestSummary } from '../lib/types';
 import RequestDetailPane from '../components/RequestDetailPane';
+import ThemeToggle from '../components/ThemeToggle';
 import SettingsModal from '../components/SettingsModal';
 
 export const getServerSideProps: GetServerSideProps<{ user: SessionUser }> = async ({ req }) => {
@@ -164,17 +165,17 @@ export default function Dashboard({ user }: { user: SessionUser }) {
       {/* Sidebar */}
       <aside className="flex shrink-0 flex-col border-b border-zinc-800 bg-zinc-950 md:w-64 md:border-b-0 md:border-r">
         <div className="flex items-center justify-between px-4 py-3 md:py-4">
-          <span className="font-semibold text-white">⚡ SimpleWebhook</span>
-          <button onClick={createEndpoint} className="btn-ghost md:hidden">+ New</button>
+          <span className="font-semibold text-zinc-50">⚡ SimpleWebhook</span>
+          <div className="flex items-center gap-2 md:hidden"><ThemeToggle /><button onClick={createEndpoint} className="btn-ghost">+ New</button></div>
         </div>
         <div className="hidden min-h-0 flex-1 overflow-auto px-2 md:block">
           <div className="flex items-center justify-between px-2 pb-1 pt-2">
             <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">Webhooks</span>
-            <button onClick={createEndpoint} className="rounded px-1.5 text-lg leading-none text-zinc-400 hover:bg-zinc-800 hover:text-white" title="New webhook">+</button>
+            <button onClick={createEndpoint} className="rounded px-1.5 text-lg leading-none text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50" title="New webhook">+</button>
           </div>
           {endpoints?.map((e) => (
             <button key={e.id} onClick={() => selectEndpoint(e.id)}
-              className={`mb-0.5 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition ${e.id === epId ? 'bg-indigo-500/15 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'}`}>
+              className={`mb-0.5 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition ${e.id === epId ? 'bg-indigo-500/15 text-zinc-50' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'}`}>
               <span className="truncate">{e.name}</span>
               <span className="ml-2 rounded-full bg-zinc-800 px-2 text-xs text-zinc-400">{e.request_count ?? 0}</span>
             </button>
@@ -192,6 +193,7 @@ export default function Dashboard({ user }: { user: SessionUser }) {
             <p className="truncate text-sm text-zinc-200">{user.name}</p>
             <button onClick={signOut} className="text-xs text-zinc-500 hover:text-zinc-300">Sign out</button>
           </div>
+          <ThemeToggle />
         </div>
       </aside>
 
@@ -201,7 +203,7 @@ export default function Dashboard({ user }: { user: SessionUser }) {
           <div className="m-auto text-sm text-zinc-500">Loading…</div>
         ) : !endpoint ? (
           <div className="m-auto max-w-sm p-6 text-center">
-            <h2 className="text-xl font-semibold text-white">Create your first webhook</h2>
+            <h2 className="text-xl font-semibold text-zinc-50">Create your first webhook</h2>
             <p className="mt-2 text-sm text-zinc-400">You&apos;ll get a unique URL. Anything sent to it shows up here instantly.</p>
             <button onClick={createEndpoint} className="btn-primary mt-5">+ New webhook</button>
           </div>
@@ -209,9 +211,9 @@ export default function Dashboard({ user }: { user: SessionUser }) {
           <>
             <div className="border-b border-zinc-800 p-4">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="truncate text-lg font-semibold text-white">{endpoint.name}</h1>
-                <span className={`flex items-center gap-1.5 text-xs ${!online ? 'text-rose-400' : live ? 'text-emerald-400' : 'text-zinc-500'}`}>
-                  <span className={`h-2 w-2 rounded-full ${!online ? 'bg-rose-400' : live ? 'animate-pulse bg-emerald-400' : 'bg-zinc-500'}`} />
+                <h1 className="truncate text-lg font-semibold text-zinc-50">{endpoint.name}</h1>
+                <span className={`flex items-center gap-1.5 text-xs ${!online ? 'text-rose-600 dark:text-rose-400' : live ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500'}`}>
+                  <span className={`h-2 w-2 rounded-full ${!online ? 'bg-rose-500' : live ? 'animate-pulse bg-emerald-500' : 'bg-zinc-500'}`} />
                   {!online ? 'Reconnecting…' : live ? 'Live' : 'Paused'}
                 </span>
                 <div className="ml-auto flex gap-2">
@@ -221,7 +223,7 @@ export default function Dashboard({ user }: { user: SessionUser }) {
                 </div>
               </div>
               <div className="mt-3 flex items-center gap-2">
-                <code className="min-w-0 flex-1 truncate rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-indigo-300">{url}</code>
+                <code className="min-w-0 flex-1 truncate rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-indigo-600 dark:text-indigo-300">{url}</code>
                 <button onClick={() => copy(url, 'URL copied')} className="btn-primary">Copy</button>
               </div>
               <p className="mt-2 text-xs text-zinc-500">
@@ -255,7 +257,7 @@ export default function Dashboard({ user }: { user: SessionUser }) {
                       <p className="mt-1.5 truncate font-mono text-xs text-zinc-500">{r.preview || '(empty body)'}</p>
                       <div className="mt-1 flex gap-3 text-[11px] text-zinc-600"><span>{formatBytes(r.size)}</span>{r.ip && <span>{r.ip}</span>}</div>
                       <button onClick={(ev) => { ev.stopPropagation(); removeRequest(r.id); }} title="Delete request"
-                        className="absolute bottom-2 right-3 hidden rounded px-1.5 text-xs text-zinc-500 hover:bg-zinc-800 hover:text-rose-400 group-hover:block">Delete</button>
+                        className="absolute bottom-2 right-3 hidden rounded px-1.5 text-xs text-zinc-500 hover:bg-zinc-800 hover:text-rose-600 dark:text-rose-400 group-hover:block">Delete</button>
                     </div>
                   ))}
                 </div>
@@ -283,7 +285,7 @@ export default function Dashboard({ user }: { user: SessionUser }) {
         <SettingsModal key={endpoint.id} endpoint={endpoint} onClose={() => setShowSettings(false)} onSave={saveSettings} onDelete={deleteEndpoint} />
       )}
       {toast && <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-900 shadow-lg">{toast}</div>}
-      <button onClick={signOut} className="fixed right-3 top-3 text-xs text-zinc-500 hover:text-zinc-300 md:hidden">Sign out</button>
+      <button onClick={signOut} className="fixed bottom-3 right-3 text-xs text-zinc-500 hover:text-zinc-300 md:hidden">Sign out</button>
     </div>
   );
 }

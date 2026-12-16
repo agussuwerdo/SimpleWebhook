@@ -90,7 +90,7 @@ export default function RequestDetailPane({ req, endpointUrl }: { req: RequestDe
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`px-3 py-2 text-sm transition ${tab === t.id ? 'border-b-2 border-indigo-400 text-white' : 'border-b-2 border-transparent text-zinc-400 hover:text-zinc-200'}`}
+            className={`px-3 py-2 text-sm transition ${tab === t.id ? 'border-b-2 border-indigo-400 text-zinc-50' : 'border-b-2 border-transparent text-zinc-400 hover:text-zinc-200'}`}
           >
             {t.label}
             {t.count !== undefined && <span className="ml-1.5 rounded bg-zinc-800 px-1.5 text-[10px] text-zinc-400">{t.count}</span>}
