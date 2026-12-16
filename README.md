@@ -35,6 +35,6 @@ curl -X POST 'https://your-site/api/hook/<slug>/any/path?x=1' -H 'Content-Type: 
 
 - Repository **secrets**: `NEON_API_KEY`, `VERCEL_TOKEN`
 - Repository **variables**: `NEON_PROJECT_ID`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (optional: `NEON_PARENT_BRANCH`)
-- In Vercel, set the Ignored Build Step to `[ "$VERCEL_GIT_COMMIT_REF" != "main" ]` so only the Action deploys previews (production still deploys from `main`).
+- In Vercel, set the Ignored Build Step to `[ "$VERCEL_GIT_COMMIT_REF" != "master" ]` so only the Action deploys previews (production still deploys from `master`).
 - Set `BETTER_AUTH_URL` for the **Production** scope only; previews infer their URL.
 - Google only allows exact redirect URIs, so login on a preview needs that preview's URL added to the Google client (or use a separate stable preview domain).
