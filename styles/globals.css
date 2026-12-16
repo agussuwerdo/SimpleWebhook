@@ -2,26 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-    --background: #ffffff;
-    --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --background: #0a0a0a;
-        --foreground: #ededed;
-    }
-}
-
+html, body, #__next { height: 100%; }
 body {
-    color: var(--foreground);
-    background: var(--background);
-    font-family: Arial, Helvetica, sans-serif;
+  background: #09090b;
+  color: #e4e4e7;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-@layer utilities {
-    .text-balance {
-        text-wrap: balance;
-    }
+@layer components {
+  .btn-primary { @apply rounded-lg bg-indigo-500 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-indigo-400 disabled:opacity-50; }
+  .btn-ghost { @apply rounded-md border border-zinc-700 px-2.5 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800 hover:text-white disabled:opacity-50; }
+  .input { @apply mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-indigo-400; }
+  .label { @apply text-xs font-medium text-zinc-400; }
 }
+
+@keyframes slide-in { from { opacity: 0; transform: translateY(-6px); background: rgba(99,102,241,.18); } to { opacity: 1; transform: none; } }
+.row-new { animation: slide-in .5s ease-out; }
