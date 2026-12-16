@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { fromNodeHeaders } from 'better-auth/node';
+import { oAuthProxy } from 'better-auth/plugins';
 import type { IncomingMessage } from 'http';
 import { pool } from './db';
 
@@ -16,6 +17,15 @@ export const auth = betterAuth({
     },
   },
   session: { expiresIn: 60 * 60 * 24 * 30 },
+  // Preview deployments sign in through production: Google only ever redirects to
+  // OAUTH_PROXY_PRODUCTION_URL (the one registered redirect URI) and production hands the
+  // login back to the preview. Inactive when the variable is unset (local dev, production).
+  plugins: [
+    oAuthProxy({
+      productionURL: process.env.OAUTH_PROXY_PRODUCTION_URL,
+      secret: process.env.OAUTH_PROXY_SECRET,
+    }),
+  ],
 });
 
 export interface SessionUser {
