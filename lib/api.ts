@@ -18,3 +18,12 @@ export function methodNotAllowed(res: NextApiResponse, allowed: string[]) {
   res.setHeader('Allow', allowed);
   res.status(405).json({ error: 'Method not allowed' });
 }
+
+// Custom webhook URL paths: /api/hook/<slug>
+export const SLUG_RE = /^[a-z0-9][a-z0-9_-]{2,63}$/;
+export function validateSlug(slug: string): string | null {
+  if (slug.length < 3) return 'Use at least 3 characters.';
+  if (slug.length > 64) return 'Use at most 64 characters.';
+  if (!SLUG_RE.test(slug)) return 'Use only lowercase letters, numbers, hyphens and underscores, starting with a letter or number.';
+  return null;
+}
