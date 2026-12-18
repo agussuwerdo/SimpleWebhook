@@ -285,7 +285,7 @@ export default function Dashboard({ user }: { user: SessionUser }) {
       </main>
 
       {showSettings && endpoint && (
-        <SettingsModal key={endpoint.id} endpoint={endpoint} onClose={() => setShowSettings(false)} onSave={saveSettings} onDelete={deleteEndpoint} />
+        <SettingsModal key={endpoint.id} endpoint={endpoint} origin={origin} onClose={() => setShowSettings(false)} onSave={saveSettings} onDelete={deleteEndpoint} />
       )}
       {showCreate && (
         <NameDialog title="New webhook" description="Give it a name so you can tell it apart. You'll get a unique URL right away."

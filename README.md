@@ -7,6 +7,7 @@ A private webhook inspector. Sign in with Google, create your own webhook URLs, 
 ## Features
 - Google login; each user only sees their own webhooks and requests
 - Multiple named webhooks per user (up to 20), each with a unique unguessable URL: `/api/hook/<slug>`
+- Editable webhook URL: pick any free name (3–64 characters of a-z, 0-9, `-`, `_`) in the webhook's settings; availability is checked as you type
 - Accepts every HTTP method, extra paths and query strings
 - Live request list (updates every 2s, paused when the tab is hidden), filter, pretty JSON / form body, headers, query, raw view, copy as cURL
 - Persistent: keeps the newest 500 requests per webhook until you delete them (single request or "Clear all")
