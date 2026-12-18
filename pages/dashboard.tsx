@@ -6,8 +6,11 @@ import { authClient } from '../lib/auth-client';
 import { api, copyText, formatBytes, methodClass, timeAgo } from '../lib/client';
 import type { Endpoint, RequestDetail, RequestSummary } from '../lib/types';
 import RequestDetailPane from '../components/RequestDetailPane';
-import ThemeToggle from '../components/ThemeToggle';
 import SettingsModal from '../components/SettingsModal';
+import ConfirmDialog from '../components/ConfirmDialog';
+import NameDialog from '../components/NameDialog';
+import UserMenu from '../components/UserMenu';
+import { useToast } from '../components/Toast';
 
 export const getServerSideProps: GetServerSideProps<{ user: SessionUser }> = async ({ req }) => {
   const user = await getUser(req);
@@ -28,7 +31,10 @@ export default function Dashboard({ user }: { user: SessionUser }) {
   const [live, setLive] = useState(true);
   const [online, setOnline] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
-  const [toast, setToast] = useState('');
+  const [showCreate, setShowCreate] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const toast = useToast();
   const [, setTick] = useState(0);
   const [origin, setOrigin] = useState('');
 
@@ -36,7 +42,6 @@ export default function Dashboard({ user }: { user: SessionUser }) {
   const endpoint = useMemo(() => endpoints?.find((e) => e.id === epId) ?? null, [endpoints, epId]);
   const lastSeq = useRef(0);
 
-  const notify = (m: string) => { setToast(m); setTimeout(() => setToast(''), 1800); };
 
   useEffect(() => setOrigin(window.location.origin), []);
   useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 15000); return () => clearInterval(t); }, []);
@@ -111,20 +116,18 @@ export default function Dashboard({ user }: { user: SessionUser }) {
 
   const selectEndpoint = (id: string) => router.push({ pathname: '/dashboard', query: { e: id } }, undefined, { shallow: true });
 
-  const createEndpoint = async () => {
-    const name = prompt('Name your webhook', `Webhook ${(endpoints?.length ?? 0) + 1}`);
-    if (name === null) return;
-    try {
-      const d = await api<{ endpoint: Endpoint }>('/api/endpoints', { method: 'POST', json: { name } });
-      setEndpoints((eps) => [...(eps || []), d.endpoint]);
-      selectEndpoint(d.endpoint.id);
-    } catch (e) { alert(e instanceof Error ? e.message : 'Failed'); }
+  const createEndpoint = async (name: string) => {
+    const d = await api<{ endpoint: Endpoint }>('/api/endpoints', { method: 'POST', json: { name } });
+    setEndpoints((eps) => [...(eps || []), d.endpoint]);
+    selectEndpoint(d.endpoint.id);
+    setShowCreate(false);
+    toast(`Created "${d.endpoint.name}"`);
   };
 
   const saveSettings = async (patch: Partial<Endpoint>) => {
     const d = await api<{ endpoint: Endpoint }>(`/api/endpoints/${epId}`, { method: 'PATCH', json: patch });
     setEndpoints((eps) => eps && eps.map((e) => (e.id === epId ? { ...e, ...d.endpoint } : e)));
-    notify('Settings saved');
+    toast('Settings saved');
   };
 
   const deleteEndpoint = async () => {
@@ -133,24 +136,31 @@ export default function Dashboard({ user }: { user: SessionUser }) {
     setEndpoints(rest);
     setShowSettings(false);
     router.replace({ pathname: '/dashboard', query: rest[0] ? { e: rest[0].id } : {} }, undefined, { shallow: true });
+    toast('Webhook deleted');
   };
 
   const removeRequest = async (id: string) => {
-    await api(`/api/endpoints/${epId}/requests`, { method: 'DELETE', json: { ids: [id] } });
+    try { await api(`/api/endpoints/${epId}/requests`, { method: 'DELETE', json: { ids: [id] } }); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not delete request', 'error'); return; }
     setRequests((rs) => rs.filter((r) => r.id !== id));
     if (selectedId === id) setSelectedId(null);
+    toast('Request deleted');
     setEndpoints((eps) => eps && eps.map((e) => e.id === epId ? { ...e, request_count: Math.max(0, (e.request_count || 1) - 1) } : e));
   };
 
   const clearAll = async () => {
-    if (!confirm('Delete all requests for this webhook? This cannot be undone.')) return;
-    await api(`/api/endpoints/${epId}/requests`, { method: 'DELETE' });
-    setRequests([]); setSelectedId(null);
-    setEndpoints((eps) => eps && eps.map((e) => e.id === epId ? { ...e, request_count: 0, last_request_at: null } : e));
+    setClearing(true);
+    try {
+      await api(`/api/endpoints/${epId}/requests`, { method: 'DELETE' });
+      setRequests([]); setSelectedId(null);
+      setEndpoints((eps) => eps && eps.map((e) => e.id === epId ? { ...e, request_count: 0, last_request_at: null } : e));
+      toast('All requests cleared');
+    } catch (e) { toast(e instanceof Error ? e.message : 'Could not clear requests', 'error'); }
+    setClearing(false); setConfirmClear(false);
   };
 
   const url = endpoint ? `${origin}/api/hook/${endpoint.slug}` : '';
-  const copy = async (text: string, msg: string) => notify((await copyText(text)) ? msg : 'Copy failed');
+  const copy = async (text: string, msg: string) => (await copyText(text)) ? toast(msg) : toast('Copy failed', 'error');
 
   const shown = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -159,6 +169,7 @@ export default function Dashboard({ user }: { user: SessionUser }) {
   }, [requests, filter]);
 
   const signOut = async () => { await authClient.signOut(); window.location.href = '/'; };
+  const openCreate = () => setShowCreate(true);
 
   return (
     <div className="flex h-full flex-col md:flex-row">
@@ -166,12 +177,12 @@ export default function Dashboard({ user }: { user: SessionUser }) {
       <aside className="flex shrink-0 flex-col border-b border-zinc-800 bg-zinc-950 md:w-64 md:border-b-0 md:border-r">
         <div className="flex items-center justify-between px-4 py-3 md:py-4">
           <span className="font-semibold text-zinc-50">⚡ SimpleWebhook</span>
-          <div className="flex items-center gap-2 md:hidden"><ThemeToggle /><button onClick={createEndpoint} className="btn-ghost">+ New</button></div>
+          <div className="flex items-center gap-2 md:hidden"><button onClick={openCreate} className="btn-ghost">+ New</button><UserMenu user={user} onSignOut={signOut} placement="bottom" compact /></div>
         </div>
         <div className="hidden min-h-0 flex-1 overflow-auto px-2 md:block">
           <div className="flex items-center justify-between px-2 pb-1 pt-2">
             <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">Webhooks</span>
-            <button onClick={createEndpoint} className="rounded px-1.5 text-lg leading-none text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50" title="New webhook">+</button>
+            <button onClick={openCreate} className="rounded px-1.5 text-lg leading-none text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50" title="New webhook">+</button>
           </div>
           {endpoints?.map((e) => (
             <button key={e.id} onClick={() => selectEndpoint(e.id)}
@@ -186,15 +197,7 @@ export default function Dashboard({ user }: { user: SessionUser }) {
             {endpoints.map((e) => <option key={e.id} value={e.id}>{e.name} ({e.request_count ?? 0})</option>)}
           </select>
         )}
-        <div className="hidden items-center gap-3 border-t border-zinc-800 p-3 md:flex">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {user.image ? <img src={user.image} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full" /> : <div className="h-8 w-8 rounded-full bg-zinc-700" />}
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm text-zinc-200">{user.name}</p>
-            <button onClick={signOut} className="text-xs text-zinc-500 hover:text-zinc-300">Sign out</button>
-          </div>
-          <ThemeToggle />
-        </div>
+        <div className="hidden border-t border-zinc-800 p-2 md:block"><UserMenu user={user} onSignOut={signOut} /></div>
       </aside>
 
       {/* Main */}
@@ -205,7 +208,7 @@ export default function Dashboard({ user }: { user: SessionUser }) {
           <div className="m-auto max-w-sm p-6 text-center">
             <h2 className="text-xl font-semibold text-zinc-50">Create your first webhook</h2>
             <p className="mt-2 text-sm text-zinc-400">You&apos;ll get a unique URL. Anything sent to it shows up here instantly.</p>
-            <button onClick={createEndpoint} className="btn-primary mt-5">+ New webhook</button>
+            <button onClick={openCreate} className="btn-primary mt-5">+ New webhook</button>
           </div>
         ) : (
           <>
@@ -218,7 +221,7 @@ export default function Dashboard({ user }: { user: SessionUser }) {
                 </span>
                 <div className="ml-auto flex gap-2">
                   <button onClick={() => setLive((l) => !l)} className="btn-ghost">{live ? 'Pause' : 'Resume'}</button>
-                  <button onClick={clearAll} disabled={!requests.length} className="btn-ghost">Clear all</button>
+                  <button onClick={() => setConfirmClear(true)} disabled={!requests.length} className="btn-ghost">Clear all</button>
                   <button onClick={() => setShowSettings(true)} className="btn-ghost">Settings</button>
                 </div>
               </div>
@@ -284,8 +287,14 @@ export default function Dashboard({ user }: { user: SessionUser }) {
       {showSettings && endpoint && (
         <SettingsModal key={endpoint.id} endpoint={endpoint} onClose={() => setShowSettings(false)} onSave={saveSettings} onDelete={deleteEndpoint} />
       )}
-      {toast && <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-900 shadow-lg">{toast}</div>}
-      <button onClick={signOut} className="fixed bottom-3 right-3 text-xs text-zinc-500 hover:text-zinc-300 md:hidden">Sign out</button>
+      {showCreate && (
+        <NameDialog title="New webhook" description="Give it a name so you can tell it apart. You'll get a unique URL right away."
+          initial={`Webhook ${(endpoints?.length ?? 0) + 1}`} submitLabel="Create webhook" onSubmit={createEndpoint} onClose={() => setShowCreate(false)} />
+      )}
+      {confirmClear && (
+        <ConfirmDialog title="Clear all requests?" message={`This permanently deletes all ${requests.length} captured request${requests.length === 1 ? '' : 's'} for "${endpoint?.name}". The webhook URL keeps working.`}
+          confirmLabel="Clear all" destructive busy={clearing} onConfirm={clearAll} onCancel={() => setConfirmClear(false)} />
+      )}
     </div>
   );
 }
